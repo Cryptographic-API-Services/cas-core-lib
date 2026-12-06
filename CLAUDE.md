@@ -120,3 +120,7 @@ Manual setup (repo admin):
 
 - Create the `release` environment in Settings → Environments, ideally with required reviewers. GitHub creates a missing environment on first use, but with no protection rules.
 - Optionally add the `RELEASE_PLEASE_TOKEN` secret (GitHub App or fine-grained PAT with Contents and Pull requests read/write). A release PR opened with the default `GITHUB_TOKEN` doesn't trigger the PR workflows.
+
+## Security alert (post-quantum migration)
+
+[`SECURITY-ALERT.md`](SECURITY-ALERT.md) tracks the post-quantum (PQC) migration and supply-chain status for all four CAS repositories. Read it before changing cryptographic algorithms, dependencies or publish workflows. When you change anything it describes, update it in the same PR, following the maintenance notes at the top of the file, and make the same change in the other three repositories (cas-lib, cas-core-lib, cas-typescript-sdk, cas-dotnet-sdk).
