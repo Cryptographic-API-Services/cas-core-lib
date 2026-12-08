@@ -1,4 +1,4 @@
-use cas_lib::message::{cas_hmac::CASHMAC, hmac::HMAC};
+use cas_lib::message::{cas_hmac::CASHMAC, hmac::HMACSha256};
 use libc::c_uchar;
 
 use self::types::HmacSignByteResult;
@@ -16,7 +16,7 @@ pub extern "C" fn hmac_sign_bytes(
     match (|| {
         let key_slice = bytes_from_ffi(key, key_length)?;
         let message_slice = bytes_from_ffi(message, message_length)?;
-        <HMAC as CASHMAC>::sign(key_slice, message_slice)
+        <HMACSha256 as CASHMAC>::sign(key_slice, message_slice)
     })() {
         Ok(result) => {
             let return_result = HmacSignByteResult {
@@ -64,7 +64,7 @@ pub extern "C" fn hmac_verify_bytes(
         let key_slice = bytes_from_ffi(key, key_length)?;
         let message_slice = bytes_from_ffi(message, message_length)?;
         let signature_slice = bytes_from_ffi(signature, signature_length)?;
-        <HMAC as CASHMAC>::verify(key_slice, message_slice, signature_slice)
+        <HMACSha256 as CASHMAC>::verify(key_slice, message_slice, signature_slice)
     })() {
         Ok(is_valid) => CasVerifyResult { is_valid, error_code: 0 },
         Err(e) => CasVerifyResult { is_valid: false, error_code: cas_error_code(&e) },
