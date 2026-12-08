@@ -55,7 +55,8 @@ pub struct MlDsaSignature {
     pub error_code: i32,
 }
 
-/// ML-KEM key pair from the `ml_kem_*_generate_key_pair` functions.
+/// ML-KEM key pair from the `ml_kem_*_generate_key_pair` functions, or an
+/// X-Wing key pair from `x_wing_generate_key_pair`.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// [`free_ml_kem_key_pair_result`], or call `free_bytes` once on each pointer.
@@ -70,7 +71,8 @@ pub struct MlKemKeyPairResult {
     pub error_code: i32,
 }
 
-/// ML-KEM encapsulation from the `ml_kem_*_encapsulate_shared_secret` functions.
+/// ML-KEM encapsulation from the `ml_kem_*_encapsulate_shared_secret` functions,
+/// or an X-Wing one from `x_wing_encapsulate_shared_secret`.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// [`free_ml_kem_encapsulate_result`], or call `free_bytes` once on each
@@ -85,7 +87,8 @@ pub struct MlKemEncapsulateResult {
     pub error_code: i32,
 }
 
-/// ML-KEM decapsulation from the `ml_kem_*_decapsulate_shared_secret` functions.
+/// ML-KEM decapsulation from the `ml_kem_*_decapsulate_shared_secret` functions,
+/// or an X-Wing one from `x_wing_decapsulate_shared_secret`.
 ///
 /// The caller owns `shared_secret_ptr` (secret) and frees it with
 /// `free_bytes`. It is null when `error_code` is non-zero.

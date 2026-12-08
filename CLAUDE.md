@@ -56,8 +56,8 @@ This is the contract with every consumer SDK. Each result struct's rustdoc repea
   | `RsaKeyPair` (two strings) | `get_key_pair` | `free_rsa_key_pair` |
   | `SlhDsaKeyPairResult` | `slh_dsa_generate_signing_and_verification_key`, `slh_dsa_parameter_set_generate_signing_and_verification_key` | `free_slh_dsa_key_pair_result` |
   | `MlDsaKeyPairResult` | `ml_dsa_generate_signing_and_verification_key`, `ml_dsa_{44,65,87}_generate_signing_and_verification_key` | `free_ml_dsa_key_pair_result` |
-  | `MlKemKeyPairResult` | `ml_kem_{512,768,1024}_generate_key_pair` | `free_ml_kem_key_pair_result` |
-  | `MlKemEncapsulateResult` | `ml_kem_{512,768,1024}_encapsulate_shared_secret` | `free_ml_kem_encapsulate_result` |
+  | `MlKemKeyPairResult` | `ml_kem_{512,768,1024}_generate_key_pair`, `x_wing_generate_key_pair` | `free_ml_kem_key_pair_result` |
+  | `MlKemEncapsulateResult` | `ml_kem_{512,768,1024}_encapsulate_shared_secret`, `x_wing_encapsulate_shared_secret` | `free_ml_kem_encapsulate_result` |
   | `Pbkdf2DerivationResult` | `pbkdf2_derivation` | `free_pbkdf2_derivation_result` |
 
   Every other result struct holds one buffer (`free_bytes`) or one string (`free_cstring`). `CasVerifyResult` and the `bool` verify functions hand out no memory.
@@ -72,7 +72,7 @@ When you add a result struct, give it this rustdoc, and add a `free_<struct>` if
 
 - Flat modules: `aes`, `random`, `aes_kw`, `ed25519`, `x25519`, `ascon_aead`, `helpers`
 - `mod.rs` + `types.rs` pairs: `rsa`, `sha`, `hmac`, `cmac`, `hkdf`, `hpke`, `blake2`; `zstd/` is a lone `mod.rs`
-- Grouped, with a shared `types.rs`: `password_hashers/` (argon2, scrypt, bcrypt, pbkdf2) and `pqc/` (post-quantum: SLH-DSA, ML-DSA, ML-KEM). Each PQC module has a generic helper per operation over cas-lib's trait (`CASMlKem`, `CASMlDsa`, `CASSlhDsa`) and thin `extern "C"` functions per parameter set; SLH-DSA's twelve sets go through one `parameter_set` number (`SLH_DSA_*` constants, an ABI contract like the error codes) instead of 60 functions. csbindgen only sees literal `extern "C"` functions, so never generate them with a macro
+- Grouped, with a shared `types.rs`: `password_hashers/` (argon2, scrypt, bcrypt, pbkdf2) and `pqc/` (post-quantum: SLH-DSA, ML-DSA, ML-KEM, and the X-Wing hybrid KEM, which reuses the ML-KEM result structs). Each PQC module has a generic helper per operation over cas-lib's trait (`CASMlKem`, `CASMlDsa`, `CASSlhDsa`) and thin `extern "C"` functions per parameter set; SLH-DSA's twelve sets go through one `parameter_set` number (`SLH_DSA_*` constants, an ABI contract like the error codes) instead of 60 functions. csbindgen only sees literal `extern "C"` functions, so never generate them with a macro
 
 Tests live inline in the same files as `#[test]` functions and typically exercise a full round-trip (e.g. generate key -> encrypt -> decrypt -> assert equality), calling the FFI functions directly. Tests should free what they get back. CodeQL (`rust/hard-coded-cryptographic-value`) fails a PR whose tests pass a literal straight into a parameter named like a key, password, salt or nonce: build such inputs with `helpers::random_test_bytes`, and keep known-answer vectors in `tests/data/` (read with `helpers::test_vector` / `test_vector_text`). [`src/free_tests.rs`](src/free_tests.rs) frees every single-buffer and string result, and each `free_<struct>` has a test next to it. [`src/regression_tests.rs`](src/regression_tests.rs) holds values made by earlier releases (password hashes, signatures), hard-coded, that must still verify after a `cas-lib` bump: add to it when a bump touches an algorithm's dependencies, and never regenerate the existing values.
 
