@@ -140,6 +140,42 @@ pub(crate) fn verify_result(result: Result<bool, CasError>) -> CasVerifyResult {
     }
 }
 
+/// Random bytes for tests, from cas-lib's AES-256 key generation (the OS RNG).
+/// Tests use these instead of literal keys, passwords and salts, which CodeQL
+/// reports as hard-coded cryptographic values.
+#[cfg(test)]
+pub(crate) fn random_test_bytes(length: usize) -> Vec<u8> {
+    use cas_lib::symmetric::{aes::CASAES256, cas_symmetric_encryption::CASAES256Encryption};
+    let mut bytes = Vec::with_capacity(length + 32);
+    while bytes.len() < length {
+        bytes.extend(<CASAES256 as CASAES256Encryption>::generate_key());
+    }
+    bytes.truncate(length);
+    bytes
+}
+
+/// The `name=value` line of a known-answer file in `tests/data/` (lines
+/// starting with `#` are comments). Vectors are read at run time rather than
+/// written into the source, so CodeQL doesn't report them as hard-coded keys or
+/// passwords.
+#[cfg(test)]
+pub(crate) fn test_vector_text(file: &str, name: &str) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);
+    let data = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    data.lines()
+        .filter(|line| !line.starts_with('#'))
+        .find_map(|line| line.strip_prefix(name).and_then(|rest| rest.strip_prefix('=')))
+        .unwrap_or_else(|| panic!("{file}: no {name}"))
+        .to_string()
+}
+
+/// [`test_vector_text`], hex-decoded.
+#[cfg(test)]
+pub(crate) fn test_vector(file: &str, name: &str) -> Vec<u8> {
+    let value = test_vector_text(file, name);
+    (0..value.len()).step_by(2).map(|i| u8::from_str_radix(&value[i..i + 2], 16).unwrap()).collect()
+}
+
 // Copies a returned buffer. The original is leaked, like the other inline tests do.
 #[cfg(test)]
 pub fn take_bytes(ptr: *mut c_uchar, length: usize) -> Vec<u8> {

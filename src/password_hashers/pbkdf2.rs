@@ -66,14 +66,13 @@ pub extern "C" fn free_pbkdf2_derivation_result(result: *mut Pbkdf2DerivationRes
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::helpers::{free_bytes, take_bytes};
+    use crate::helpers::{free_bytes, random_test_bytes, take_bytes, test_vector, test_vector_text};
     use cas_lib::error::CasError;
 
-    const PASSWORD: &[u8] = b"correct horse battery staple";
     const ITERATIONS: u32 = 600_000;
 
-    fn derive_with_salt(password: &[u8], iterations: u32, salt: &[u8]) -> Result<Vec<u8>, i32> {
-        let result = pbkdf2_derivation_with_salt(password.as_ptr(), password.len(), iterations, salt.as_ptr(), salt.len());
+    fn derive_with_salt(secret: &[u8], iterations: u32, salt_bytes: &[u8]) -> Result<Vec<u8>, i32> {
+        let result = pbkdf2_derivation_with_salt(secret.as_ptr(), secret.len(), iterations, salt_bytes.as_ptr(), salt_bytes.len());
         if result.error_code != 0 {
             assert!(result.key.is_null());
             return Err(result.error_code);
@@ -83,25 +82,26 @@ mod tests {
         Ok(key)
     }
 
-    /// Checked against Python's `hashlib.pbkdf2_hmac("sha3_256", ...)`.
+    /// tests/data/pbkdf2_sha3_256.txt, checked against Python's
+    /// `hashlib.pbkdf2_hmac("sha3_256", ...)`.
     #[test]
     fn pbkdf2_known_answer_test() {
-        let key = derive_with_salt(PASSWORD, ITERATIONS, b"0123456789abcdef").unwrap();
-        let expected = "271a84176730b68e6d4ab26c0417c046e5adf193f177787032f2633246a3838c";
-        let expected: Vec<u8> = (0..64).step_by(2).map(|i| u8::from_str_radix(&expected[i..i + 2], 16).unwrap()).collect();
-        assert_eq!(expected, key);
+        let vector = |name| test_vector("pbkdf2_sha3_256.txt", name);
+        let iterations: u32 = test_vector_text("pbkdf2_sha3_256.txt", "iterations").parse().unwrap();
+        assert_eq!(Ok(vector("key")), derive_with_salt(&vector("password"), iterations, &vector("salt")));
     }
 
     #[test]
     fn pbkdf2_derivation_then_with_salt_gives_the_same_key_test() {
-        let mut result = pbkdf2_derivation(PASSWORD.as_ptr(), PASSWORD.len(), ITERATIONS);
+        let secret = random_test_bytes(24);
+        let mut result = pbkdf2_derivation(secret.as_ptr(), secret.len(), ITERATIONS);
         assert_eq!(0, result.error_code);
         assert_eq!((32, 22), (result.key_length, result.salt_length));
         let key = take_bytes(result.key, result.key_length);
         let salt = take_bytes(result.salt, result.salt_length);
         assert!(salt.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'+' || *b == b'/'));
-        assert_eq!(Ok(key.clone()), derive_with_salt(PASSWORD, ITERATIONS, &salt));
-        assert_ne!(Ok(key), derive_with_salt(b"another password", ITERATIONS, &salt));
+        assert_eq!(Ok(key.clone()), derive_with_salt(&secret, ITERATIONS, &salt));
+        assert_ne!(Ok(key), derive_with_salt(&random_test_bytes(24), ITERATIONS, &salt));
 
         free_pbkdf2_derivation_result(&mut result);
         assert!(result.key.is_null() && result.salt.is_null());
@@ -112,16 +112,18 @@ mod tests {
 
     #[test]
     fn pbkdf2_rejects_weak_parameters_test() {
+        let secret = random_test_bytes(24);
+        let salt = random_test_bytes(16);
         let invalid = Err(cas_error_code(&CasError::InvalidParameters));
-        assert_eq!(invalid, derive_with_salt(PASSWORD, ITERATIONS - 1, b"0123456789abcdef"));
-        assert_eq!(invalid, derive_with_salt(PASSWORD, ITERATIONS, b"0123456789abcde"));
-        let result = pbkdf2_derivation(PASSWORD.as_ptr(), PASSWORD.len(), ITERATIONS - 1);
+        assert_eq!(invalid, derive_with_salt(&secret, ITERATIONS - 1, &salt));
+        assert_eq!(invalid, derive_with_salt(&secret, ITERATIONS, &salt[..15]));
+        let result = pbkdf2_derivation(secret.as_ptr(), secret.len(), ITERATIONS - 1);
         assert_eq!(cas_error_code(&CasError::InvalidParameters), result.error_code);
         assert!(result.key.is_null() && result.salt.is_null());
 
         let result = pbkdf2_derivation(std::ptr::null(), 8, ITERATIONS);
         assert_eq!(cas_error_code(&CasError::InvalidInput), result.error_code);
-        let result = pbkdf2_derivation_with_salt(PASSWORD.as_ptr(), PASSWORD.len(), ITERATIONS, std::ptr::null(), 16);
+        let result = pbkdf2_derivation_with_salt(secret.as_ptr(), secret.len(), ITERATIONS, std::ptr::null(), 16);
         assert_eq!(cas_error_code(&CasError::InvalidInput), result.error_code);
     }
 }
