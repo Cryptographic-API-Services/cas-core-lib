@@ -1,6 +1,6 @@
 //! Frees every kind of single-buffer and string result the FFI hands out, the
 //! way a consumer SDK would. The multi-buffer results are covered next to their
-//! `free_<struct>` functions (x25519, ed25519, hpke, rsa, pqc).
+//! `free_<struct>` functions (x25519, ed25519, hpke, rsa, pqc, pbkdf2).
 
 use std::ffi::{c_uchar, CString};
 
