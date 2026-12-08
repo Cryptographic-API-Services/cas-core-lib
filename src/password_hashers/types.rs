@@ -31,12 +31,14 @@ pub struct Argon2DerivedKey {
     pub error_code: i32,
 }
 
-/// Key and generated salt from `pbkdf2_derivation`.
+/// Key and generated salt from `pbkdf2_derivation` or the
+/// `pbkdf2_sha*_derive` functions.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// `free_pbkdf2_derivation_result`, or call `free_bytes` once on each pointer.
-/// `key` is secret. `salt` is the 22-character PHC "B64" salt string as ASCII
-/// bytes; store it as-is to derive the key again. Both are null when
+/// `key` is secret. From `pbkdf2_derivation`, `salt` is the 22-character PHC
+/// "B64" salt string as ASCII bytes; from `pbkdf2_sha*_derive` it is 16 raw
+/// random bytes. Store it as-is to derive the key again. Both are null when
 /// `error_code` is non-zero.
 #[repr(C)]
 pub struct Pbkdf2DerivationResult {
@@ -49,7 +51,8 @@ pub struct Pbkdf2DerivationResult {
     pub error_code: i32,
 }
 
-/// Key from `pbkdf2_derivation_with_salt`.
+/// Key from `pbkdf2_derivation_with_salt` or the `pbkdf2_sha*_derive_with_salt`
+/// functions.
 ///
 /// The caller owns `key` (secret) and frees it once with `free_bytes`. It is
 /// null when `error_code` is non-zero.

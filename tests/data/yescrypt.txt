@@ -1,0 +1,6 @@
+# yescrypt reference hashes of the password "pleaseletmein" (hex below): the first three "Plaintext" lines of
+# openwall/yescrypt TESTS-OK at caa931d, copied from cas-lib tests/data/yescrypt.
+password=706c656173656c65746d65696e
+hash0=$y$jD5.7$LdJMENpBABJJ3hIHjB1Bi.$HboGM6qPrsK.StKYGt6KErmUYtioHreJd98oIugoNB6
+hash1=$y$jC4$LdJMENpBABJJ3hIHjB1B$jVg4HoqqpbmQv/NCpin.QCMagJ8o4QX7lXdzvVV0xFC
+hash2=$y$/B3.6$LdJMENpBABJJ3hIHjB1$h8sE4hJo.BsdlfJr0.d8bNJNPZymH7Y3kLj4aY1Rfc8
