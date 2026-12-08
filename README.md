@@ -3,7 +3,7 @@
 
 [![image](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/UAGqKfmvUS)
 
-> **Security alert (December 2026): post-quantum migration.** The NSA has advised an immediate move to post-quantum cryptography. This library includes the NIST standards ML-KEM-1024, ML-DSA-65 and SLH-DSA-SHAKE-128f. Its RSA, X25519, Ed25519 and HPKE functions are quantum-vulnerable. Read the [full security alert](https://github.com/Cryptographic-API-Services/cas-core-lib/blob/main/SECURITY-ALERT.md).
+> **Security alert (December 2026): post-quantum migration.** The NSA has advised an immediate move to post-quantum cryptography. This library includes every parameter set of the NIST standards ML-KEM (512/768/1024), ML-DSA (44/65/87) and SLH-DSA (all twelve), with context strings. Its RSA, X25519, Ed25519 and HPKE functions are quantum-vulnerable. Read the [full security alert](https://github.com/Cryptographic-API-Services/cas-core-lib/blob/main/SECURITY-ALERT.md).
 
 ## Overview
 CAS Core Lib is a comprehensive cryptographic toolkit for Rust, designed to provide a unified, high-level FFI interface to industry-standard cryptographic algorithms. This library acts as the foundation for higher-level SDKs (such as our .NET implementation), enabling secure and efficient cryptographic operations through a simple, consistent API.

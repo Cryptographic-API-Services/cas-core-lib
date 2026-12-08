@@ -1,6 +1,7 @@
 use crate::helpers::free_bytes_field;
 
-/// SLH-DSA key pair from `slh_dsa_generate_signing_and_verification_key`.
+/// SLH-DSA key pair from `slh_dsa_generate_signing_and_verification_key` or
+/// `slh_dsa_parameter_set_generate_signing_and_verification_key`.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// [`free_slh_dsa_key_pair_result`], or call `free_bytes` once on each pointer.
@@ -11,11 +12,12 @@ pub struct SlhDsaKeyPairResult {
     pub signing_key_length: usize,
     pub verification_key_ptr: *mut u8,
     pub verification_key_length: usize,
-    /// `0` on success. Generation takes no caller input.
+    /// `0` on success. `InvalidParameters` (6) for an unknown `parameter_set`.
     pub error_code: i32,
 }
 
-/// SLH-DSA signature from `slh_dsa_sign_message`.
+/// SLH-DSA signature from `slh_dsa_sign_message` or the
+/// `slh_dsa_parameter_set_sign_message*` functions.
 ///
 /// The caller owns `signature_ptr` and frees it with `free_bytes`. It is null
 /// when `error_code` is non-zero.
@@ -26,7 +28,8 @@ pub struct SlhDsaSignature {
     pub error_code: i32,
 }
 
-/// ML-DSA key pair from `ml_dsa_generate_signing_and_verification_key`.
+/// ML-DSA key pair from the `ml_dsa_*generate_signing_and_verification_key`
+/// functions.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// [`free_ml_dsa_key_pair_result`], or call `free_bytes` once on each pointer.
@@ -41,7 +44,7 @@ pub struct MlDsaKeyPairResult {
     pub error_code: i32,
 }
 
-/// ML-DSA signature from `ml_dsa_sign_message`.
+/// ML-DSA signature from the `ml_dsa_*sign_message*` functions.
 ///
 /// The caller owns `signature_ptr` and frees it with `free_bytes`. It is null
 /// when `error_code` is non-zero.
@@ -52,7 +55,7 @@ pub struct MlDsaSignature {
     pub error_code: i32,
 }
 
-/// ML-KEM-1024 key pair from `ml_kem_1024_generate_key_pair`.
+/// ML-KEM key pair from the `ml_kem_*_generate_key_pair` functions.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// [`free_ml_kem_key_pair_result`], or call `free_bytes` once on each pointer.
@@ -67,7 +70,7 @@ pub struct MlKemKeyPairResult {
     pub error_code: i32,
 }
 
-/// ML-KEM-1024 encapsulation from `ml_kem_1024_encapsulate_shared_secret`.
+/// ML-KEM encapsulation from the `ml_kem_*_encapsulate_shared_secret` functions.
 ///
 /// The caller owns both buffers and must free them: pass the struct to
 /// [`free_ml_kem_encapsulate_result`], or call `free_bytes` once on each
@@ -82,7 +85,7 @@ pub struct MlKemEncapsulateResult {
     pub error_code: i32,
 }
 
-/// ML-KEM-1024 decapsulation from `ml_kem_1024_decapsulate_shared_secret`.
+/// ML-KEM decapsulation from the `ml_kem_*_decapsulate_shared_secret` functions.
 ///
 /// The caller owns `shared_secret_ptr` (secret) and frees it with
 /// `free_bytes`. It is null when `error_code` is non-zero.
