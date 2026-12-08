@@ -73,7 +73,7 @@ When you add a result struct, give it this rustdoc, and add a `free_<struct>` if
 - `mod.rs` + `types.rs` pairs: `rsa`, `sha`, `hmac`, `hpke`, `blake2`; `zstd/` is a lone `mod.rs`
 - Grouped, with a shared `types.rs`: `password_hashers/` (argon2, scrypt, bcrypt) and `pqc/` (post-quantum: SLH-DSA, ML-DSA, ML-KEM)
 
-Tests live inline in the same files as `#[test]` functions and typically exercise a full round-trip (e.g. generate key -> encrypt -> decrypt -> assert equality), calling the FFI functions directly. Tests should free what they get back. [`src/free_tests.rs`](src/free_tests.rs) frees every single-buffer and string result, and each `free_<struct>` has a test next to it.
+Tests live inline in the same files as `#[test]` functions and typically exercise a full round-trip (e.g. generate key -> encrypt -> decrypt -> assert equality), calling the FFI functions directly. Tests should free what they get back. [`src/free_tests.rs`](src/free_tests.rs) frees every single-buffer and string result, and each `free_<struct>` has a test next to it. [`src/regression_tests.rs`](src/regression_tests.rs) holds values made by earlier releases (password hashes, signatures), hard-coded, that must still verify after a `cas-lib` bump: add to it when a bump touches an algorithm's dependencies, and never regenerate the existing values.
 
 ## PR titles
 
