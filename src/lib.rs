@@ -9,6 +9,7 @@ pub mod blake2;
 pub mod cmac;
 pub mod ed25519;
 pub mod helpers;
+pub mod random;
 pub mod hkdf;
 pub mod hmac;
 pub mod rsa;
