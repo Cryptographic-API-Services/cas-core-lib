@@ -7,6 +7,7 @@ pub mod aes_kw;
 pub mod aes_gcm_siv;
 pub mod blake2;
 pub mod cmac;
+pub mod ecc;
 pub mod ed25519;
 pub mod helpers;
 pub mod random;

@@ -43,7 +43,7 @@ This is the contract with every consumer SDK. Each result struct's rustdoc repea
 
 - **The caller owns every pointer this crate returns**, whether it is a struct field or a bare return value, and must release each one exactly once. Freeing twice is a double free, and the ABI cannot detect it.
 - **Byte buffers** (`*mut c_uchar` / `*mut u8` fields, with a `*_length` beside them) are released with `free_bytes(ptr)`. The length field is for reading the bytes; `free_bytes` doesn't take it.
-- **Strings** (`*mut c_char`: `CasStringResult::value` and the PEM keys in `RsaKeyPair`) are released with `free_cstring(ptr)`. Never mix the two up: `free_cstring` on a byte buffer runs `strlen` over non-string memory, and `free_bytes` on a string reads a length header that isn't there.
+- **Strings** (`*mut c_char`: `CasStringResult::value` and the PEM keys in `RsaKeyPair` and `EcKeyPairResult`) are released with `free_cstring(ptr)`. Never mix the two up: `free_cstring` on a byte buffer runs `strlen` over non-string memory, and `free_bytes` on a string reads a length header that isn't there.
 - **Multi-buffer results** have a `free_<struct>(*mut Struct)` that frees every field, then sets the pointers to null and the lengths to 0, so calling it twice on the same struct is harmless. Use it rather than freeing the fields one by one: a missed field leaks key material that `ZeroAlloc` never wipes.
 
   | Result struct | Returned by | Free with |
@@ -54,6 +54,7 @@ This is the contract with every consumer SDK. Each result struct's rustdoc repea
   | `HpkeKeyPair` | `hpke_generate_keypair` | `free_hpke_key_pair` |
   | `HpkeEncrypt` | `hpke_encrypt` | `free_hpke_encrypt` |
   | `RsaKeyPair` (two strings) | `get_key_pair` | `free_rsa_key_pair` |
+  | `EcKeyPairResult` (two strings) | `ecdsa_generate_key_pair`, `ecdh_generate_key_pair` | `free_ec_key_pair_result` |
   | `SlhDsaKeyPairResult` | `slh_dsa_generate_signing_and_verification_key`, `slh_dsa_parameter_set_generate_signing_and_verification_key` | `free_slh_dsa_key_pair_result` |
   | `MlDsaKeyPairResult` | `ml_dsa_generate_signing_and_verification_key`, `ml_dsa_{44,65,87}_generate_signing_and_verification_key` | `free_ml_dsa_key_pair_result` |
   | `MlKemKeyPairResult` | `ml_kem_{512,768,1024}_generate_key_pair`, `x_wing_generate_key_pair` | `free_ml_kem_key_pair_result` |
@@ -71,7 +72,7 @@ When you add a result struct, give it this rustdoc, and add a `free_<struct>` if
 [`src/lib.rs`](src/lib.rs) is just the module tree. Each cryptographic primitive is its own module, and larger ones split FFI functions from their `#[repr(C)]` structs:
 
 - Flat modules: `aes`, `random`, `aes_kw`, `ed25519`, `x25519`, `ascon_aead`, `helpers`
-- `mod.rs` + `types.rs` pairs: `rsa`, `sha`, `hmac`, `cmac`, `hkdf`, `hpke`, `blake2`; `zstd/` is a lone `mod.rs`
+- `mod.rs` + `types.rs` pairs: `rsa`, `ecc` (ECDSA and ECDH; a `curve` number, `EC_CURVE_*`, picks the curve), `sha`, `hmac`, `cmac`, `hkdf`, `hpke`, `blake2`; `zstd/` is a lone `mod.rs`
 - Grouped, with a shared `types.rs`: `password_hashers/` (argon2, scrypt, bcrypt, pbkdf2) and `pqc/` (post-quantum: SLH-DSA, ML-DSA, ML-KEM, and the X-Wing hybrid KEM, which reuses the ML-KEM result structs). Each PQC module has a generic helper per operation over cas-lib's trait (`CASMlKem`, `CASMlDsa`, `CASSlhDsa`) and thin `extern "C"` functions per parameter set; SLH-DSA's twelve sets go through one `parameter_set` number (`SLH_DSA_*` constants, an ABI contract like the error codes) instead of 60 functions. csbindgen only sees literal `extern "C"` functions, so never generate them with a macro
 
 Tests live inline in the same files as `#[test]` functions and typically exercise a full round-trip (e.g. generate key -> encrypt -> decrypt -> assert equality), calling the FFI functions directly. Tests should free what they get back. CodeQL (`rust/hard-coded-cryptographic-value`) fails a PR whose tests pass a literal straight into a parameter named like a key, password, salt or nonce: build such inputs with `helpers::random_test_bytes`, and keep known-answer vectors in `tests/data/` (read with `helpers::test_vector` / `test_vector_text`). [`src/free_tests.rs`](src/free_tests.rs) frees every single-buffer and string result, and each `free_<struct>` has a test next to it. [`src/regression_tests.rs`](src/regression_tests.rs) holds values made by earlier releases (password hashes, signatures), hard-coded, that must still verify after a `cas-lib` bump: add to it when a bump touches an algorithm's dependencies, and never regenerate the existing values.
