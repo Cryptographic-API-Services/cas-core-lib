@@ -1,6 +1,7 @@
 use std::ffi::c_uchar;
 
 use cas_lib::error::CasError;
+use cas_lib::hashers::cas_digest::{CASAsconHash256, CASDigest, CASSha224, CASSha384, CASSha3_224, CASSha3_384, CASSha512_224, CASSha512_256};
 use cas_lib::hashers::{cas_hasher::CASHasher, sha::CASSHA, sha2::CASSHA2};
 
 use self::types::SHAHashByteResult;
@@ -14,6 +15,11 @@ mod types;
 // - `sha256_bytes` / `sha512_bytes` (+ `_verify`): deprecated legacy names, kept for
 //   existing SDK callers. They have always been SHA-3 (cas-lib `CASSHA`) and still are;
 //   they are thin aliases of the `sha3_*` functions.
+//
+// - `sha2_224_bytes`, `sha2_384_bytes`, `sha2_512_224_bytes`, `sha2_512_256_bytes`,
+//   `sha3_224_bytes`, `sha3_384_bytes` and `ascon_hash256_bytes` (Ascon-Hash256, NIST
+//   SP 800-232) (+ `_verify`): the other widths, via cas-lib's `CASDigest`. Their
+//   verify functions take the data first and the digest second, like the others.
 //
 // Every function accepts empty input: a zero-length buffer hashes as the empty message,
 // and a null pointer is allowed when its length is 0. A null pointer with a non-zero
@@ -72,6 +78,14 @@ fn hash_256<H: CASHasher>(data_to_hash: *const c_uchar, data_len: usize) -> SHAH
 
 fn hash_512<H: CASHasher>(data_to_hash: *const c_uchar, data_len: usize) -> SHAHashByteResult {
     into_result(input_bytes(data_to_hash, data_len).map(H::hash_512))
+}
+
+fn digest<D: CASDigest>(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    into_result(input_bytes(data, data_length).map(D::hash))
+}
+
+fn digest_verify<D: CASDigest>(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    verify_digest(input_bytes(digest, digest_length), input_bytes(data, data_length), D::verify)
 }
 
 fn verify_256<H: CASHasher>(
@@ -210,6 +224,90 @@ pub extern "C" fn sha256_bytes_verify(
     sha3_256_bytes_verify(data_to_hash, data_len, data_to_verify, data_to_verify_len)
 }
 
+/// SHA-224 (FIPS 180-4): a 28-byte digest.
+#[no_mangle]
+pub extern "C" fn sha2_224_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASSha224>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the SHA-224 digest of `data`.
+#[no_mangle]
+pub extern "C" fn sha2_224_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASSha224>(data, data_length, digest, digest_length)
+}
+
+/// SHA-384 (FIPS 180-4): a 48-byte digest.
+#[no_mangle]
+pub extern "C" fn sha2_384_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASSha384>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the SHA-384 digest of `data`.
+#[no_mangle]
+pub extern "C" fn sha2_384_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASSha384>(data, data_length, digest, digest_length)
+}
+
+/// SHA-512/224 (FIPS 180-4): a 28-byte digest.
+#[no_mangle]
+pub extern "C" fn sha2_512_224_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASSha512_224>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the SHA-512/224 digest of `data`.
+#[no_mangle]
+pub extern "C" fn sha2_512_224_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASSha512_224>(data, data_length, digest, digest_length)
+}
+
+/// SHA-512/256 (FIPS 180-4): a 32-byte digest.
+#[no_mangle]
+pub extern "C" fn sha2_512_256_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASSha512_256>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the SHA-512/256 digest of `data`.
+#[no_mangle]
+pub extern "C" fn sha2_512_256_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASSha512_256>(data, data_length, digest, digest_length)
+}
+
+/// SHA3-224 (FIPS 202): a 28-byte digest.
+#[no_mangle]
+pub extern "C" fn sha3_224_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASSha3_224>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the SHA3-224 digest of `data`.
+#[no_mangle]
+pub extern "C" fn sha3_224_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASSha3_224>(data, data_length, digest, digest_length)
+}
+
+/// SHA3-384 (FIPS 202): a 48-byte digest.
+#[no_mangle]
+pub extern "C" fn sha3_384_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASSha3_384>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the SHA3-384 digest of `data`.
+#[no_mangle]
+pub extern "C" fn sha3_384_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASSha3_384>(data, data_length, digest, digest_length)
+}
+
+/// Ascon-Hash256 (NIST SP 800-232): a 32-byte digest.
+#[no_mangle]
+pub extern "C" fn ascon_hash256_bytes(data: *const c_uchar, data_length: usize) -> SHAHashByteResult {
+    digest::<CASAsconHash256>(data, data_length)
+}
+
+/// Checks in constant time that `digest` is the Ascon-Hash256 digest of `data`.
+#[no_mangle]
+pub extern "C" fn ascon_hash256_bytes_verify(data: *const c_uchar, data_length: usize, digest: *const c_uchar, digest_length: usize) -> CasVerifyResult {
+    digest_verify::<CASAsconHash256>(data, data_length, digest, digest_length)
+}
+
 // Known-answer tests: FIPS 180-4 (SHA-2) and FIPS 202 (SHA-3) digests of "", "abc" and
 // the 448-bit two-block message "abcdbcdecdef...nopq" (NIST CSRC example values).
 #[cfg(test)]
@@ -330,5 +428,46 @@ mod tests {
         let sha2_512 = from_hex(SHA2_512_ABC);
         assert!(!valid(sha256_bytes_verify(abc.as_ptr(), abc.len(), sha2_256.as_ptr(), sha2_256.len())));
         assert!(!valid(sha512_bytes_verify(abc.as_ptr(), abc.len(), sha2_512.as_ptr(), sha2_512.len())));
+    }
+
+    /// "abc" and the empty message through every width added for cas-lib
+    /// 0.8.0 (Python's hashlib for SHA-2 and SHA-3; ascon-c's LWC KAT, count 1,
+    /// for Ascon-Hash256's empty message).
+    #[test]
+    fn other_widths_known_answers_test() {
+        type Hash = extern "C" fn(*const c_uchar, usize) -> SHAHashByteResult;
+        type Verify = extern "C" fn(*const c_uchar, usize, *const c_uchar, usize) -> CasVerifyResult;
+        let cases: [(&str, Hash, Verify, Option<&str>, &str); 7] = [
+            ("SHA-224", sha2_224_bytes, sha2_224_bytes_verify, Some("23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7"), "d14a028c2a3a2bc9476102bb288234c415a2b01f828ea62ac5b3e42f"),
+            ("SHA-384", sha2_384_bytes, sha2_384_bytes_verify, Some("cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7"), "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"),
+            ("SHA-512/224", sha2_512_224_bytes, sha2_512_224_bytes_verify, Some("4634270f707b6a54daae7530460842e20e37ed265ceee9a43e8924aa"), "6ed0dd02806fa89e25de060c19d3ac86cabb87d6a0ddd05c333b84f4"),
+            ("SHA-512/256", sha2_512_256_bytes, sha2_512_256_bytes_verify, Some("53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23"), "c672b8d1ef56ed28ab87c3622c5114069bdd3ad7b8f9737498d0c01ecef0967a"),
+            ("SHA3-224", sha3_224_bytes, sha3_224_bytes_verify, Some("e642824c3f8cf24ad09234ee7d3c766fc9a3a5168d0c94ad73b46fdf"), "6b4e03423667dbb73b6e15454f0eb1abd4597f9a1b078e3f5b5a6bc7"),
+            ("SHA3-384", sha3_384_bytes, sha3_384_bytes_verify, Some("ec01498288516fc926459f58e2c6ad8df9b473cb0fc08c2596da7cf0e49be4b298d88cea927ac7f539f1edf228376d25"), "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004"),
+            ("Ascon-Hash256", ascon_hash256_bytes, ascon_hash256_bytes_verify, None, "0b3be5850f2f6b98caf29f8fdea89b64a1fa70aa249b8f839bd53baa304d92b2"),
+        ];
+        let hex = |s: &str| -> Vec<u8> { (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect() };
+        for (name, hash, verify, abc, empty) in cases {
+            for (data, expected) in [(&b"abc"[..], abc), (&b""[..], Some(empty))] {
+                let Some(expected) = expected else { continue };
+                // The empty message goes in as a null pointer, as SDKs marshal it.
+                let ptr = if data.is_empty() { std::ptr::null() } else { data.as_ptr() };
+                let result = hash(ptr, data.len());
+                assert_eq!(0, result.error_code, "{name}");
+                let digest = unsafe { std::slice::from_raw_parts(result.result_bytes_ptr, result.length) }.to_vec();
+                crate::helpers::free_bytes(result.result_bytes_ptr);
+                assert_eq!(hex(expected), digest, "{name} of {data:?}");
+                let ok = verify(ptr, data.len(), digest.as_ptr(), digest.len());
+                assert_eq!((true, 0), (ok.is_valid, ok.error_code), "{name}");
+                let wrong = verify(b"abd".as_ptr(), 3, digest.as_ptr(), digest.len());
+                assert_eq!((false, 0), (wrong.is_valid, wrong.error_code), "{name}");
+                let short = verify(ptr, data.len(), digest.as_ptr(), digest.len() - 1);
+                assert_eq!((false, 0), (short.is_valid, short.error_code), "{name}");
+            }
+            let null = hash(std::ptr::null(), 3);
+            assert_eq!((4, true), (null.error_code, null.result_bytes_ptr.is_null()), "{name}");
+            let null = verify(b"abc".as_ptr(), 3, std::ptr::null(), 32);
+            assert_eq!((false, 4), (null.is_valid, null.error_code), "{name}");
+        }
     }
 }
