@@ -74,7 +74,7 @@ Registry PQC status as of the last review:
 
 ## This repository
 
-`cas-core-lib` is the C-compatible FFI layer over [cas-lib](https://github.com/Cryptographic-API-Services/cas-lib). It makes no cryptographic decisions itself; the PQC exports are in [`src/pqc/`](src/pqc/): ML-KEM-512/768/1024, ML-DSA-44/65/87 and all twelve SLH-DSA parameter sets, with FIPS 204/205 context strings. It is consumed as a git submodule by [cas-dotnet-sdk](https://github.com/Cryptographic-API-Services/cas-dotnet-sdk).
+`cas-core-lib` is the C-compatible FFI layer over [cas-lib](https://github.com/Cryptographic-API-Services/cas-lib). It makes no cryptographic decisions itself; the PQC exports are in [`src/pqc/`](src/pqc/): ML-KEM-512/768/1024, ML-DSA-44/65/87 and all twelve SLH-DSA parameter sets, with FIPS 204/205 context strings, plus the X-Wing hybrid KEM (X25519 + ML-KEM-768), which stays secure if either half holds. It is consumed as a git submodule by [cas-dotnet-sdk](https://github.com/Cryptographic-API-Services/cas-dotnet-sdk).
 
 - **Released as:** native libraries attached to GitHub Releases by [`.github/workflows/release.yml`](.github/workflows/release.yml). This crate is not published to a package registry, so Trusted Publishing does not apply to it.
 - **Dependency checks:** [`.github/workflows/audit.yml`](.github/workflows/audit.yml) checks dependencies against RustSec advisories.

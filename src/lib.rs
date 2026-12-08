@@ -27,6 +27,7 @@ pub mod pqc {
     pub mod slh_dsa;
     pub mod ml_dsa;
     pub mod ml_kem;
+    pub mod x_wing;
     pub mod types;
 }
 
