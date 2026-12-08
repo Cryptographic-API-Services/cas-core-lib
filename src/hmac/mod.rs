@@ -1,4 +1,5 @@
-use cas_lib::message::{cas_hmac::CASHMAC, hmac::{HMACSha256, HMACSha512}};
+use cas_lib::message::cas_hmac::CASHMAC;
+use cas_lib::message::hmac::{HMACSha256, HMACSha384, HMACSha3_256, HMACSha3_384, HMACSha3_512, HMACSha512};
 use libc::c_uchar;
 
 use self::types::HmacSignByteResult;
@@ -123,6 +124,102 @@ pub extern "C" fn hmac_sha512_verify(
     verify::<HMACSha512>(key, key_length, message, message_length, signature, signature_length)
 }
 
+/// HMAC-SHA-384: a 48-byte tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha384_sign(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+) -> HmacSignByteResult {
+    sign::<HMACSha384>(key, key_length, message, message_length)
+}
+
+/// Verifies an HMAC-SHA-384 tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha384_verify(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+    signature: *const c_uchar,
+    signature_length: usize,
+) -> CasVerifyResult {
+    verify::<HMACSha384>(key, key_length, message, message_length, signature, signature_length)
+}
+
+/// HMAC-SHA3-256: a 32-byte tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha3_256_sign(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+) -> HmacSignByteResult {
+    sign::<HMACSha3_256>(key, key_length, message, message_length)
+}
+
+/// Verifies an HMAC-SHA3-256 tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha3_256_verify(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+    signature: *const c_uchar,
+    signature_length: usize,
+) -> CasVerifyResult {
+    verify::<HMACSha3_256>(key, key_length, message, message_length, signature, signature_length)
+}
+
+/// HMAC-SHA3-384: a 48-byte tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha3_384_sign(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+) -> HmacSignByteResult {
+    sign::<HMACSha3_384>(key, key_length, message, message_length)
+}
+
+/// Verifies an HMAC-SHA3-384 tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha3_384_verify(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+    signature: *const c_uchar,
+    signature_length: usize,
+) -> CasVerifyResult {
+    verify::<HMACSha3_384>(key, key_length, message, message_length, signature, signature_length)
+}
+
+/// HMAC-SHA3-512: a 64-byte tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha3_512_sign(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+) -> HmacSignByteResult {
+    sign::<HMACSha3_512>(key, key_length, message, message_length)
+}
+
+/// Verifies an HMAC-SHA3-512 tag.
+#[no_mangle]
+pub extern "C" fn hmac_sha3_512_verify(
+    key: *const c_uchar,
+    key_length: usize,
+    message: *const c_uchar,
+    message_length: usize,
+    signature: *const c_uchar,
+    signature_length: usize,
+) -> CasVerifyResult {
+    verify::<HMACSha3_512>(key, key_length, message, message_length, signature, signature_length)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,8 +229,8 @@ mod tests {
     type Sign = extern "C" fn(*const c_uchar, usize, *const c_uchar, usize) -> HmacSignByteResult;
     type Verify = extern "C" fn(*const c_uchar, usize, *const c_uchar, usize, *const c_uchar, usize) -> CasVerifyResult;
 
-    /// Every HMAC export, with its tag length and the RFC 4231 test case 2 tag
-    /// (key "Jefe", message "what do ya want for nothing?").
+    /// Every HMAC export, with its tag length and its tag for RFC 4231 test
+    /// case 2 (key "Jefe", message "what do ya want for nothing?").
     const HMACS: &[(Sign, Verify, usize, &str)] = &[
         (hmac_sign_bytes, hmac_verify_bytes, 32, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"),
         (
@@ -141,6 +238,26 @@ mod tests {
             hmac_sha512_verify,
             64,
             "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737",
+        ),
+        (
+            hmac_sha384_sign,
+            hmac_sha384_verify,
+            48,
+            "af45d2e376484031617f78d2b58a6b1b9c7ef464f5a01b47e42ec3736322445e8e2240ca5e69e2c78b3239ecfab21649",
+        ),
+        // The same inputs through HMAC-SHA3 (Python's hmac + hashlib.sha3_*).
+        (hmac_sha3_256_sign, hmac_sha3_256_verify, 32, "c7d4072e788877ae3596bbb0da73b887c9171f93095b294ae857fbe2645e1ba5"),
+        (
+            hmac_sha3_384_sign,
+            hmac_sha3_384_verify,
+            48,
+            "f1101f8cbf9766fd6764d2ed61903f21ca9b18f57cf3e1a23ca13508a93243ce48c045dc007f26a21b3f5e0e9df4c20a",
+        ),
+        (
+            hmac_sha3_512_sign,
+            hmac_sha3_512_verify,
+            64,
+            "5a4bfeab6166427c7a3647b747292b8384537cdb89afb3bf5665e4c5e709350b287baec921fd7ca0ee7a0c31d022a95e1fc92ba9d77df883960275beb4e62024",
         ),
     ];
 
