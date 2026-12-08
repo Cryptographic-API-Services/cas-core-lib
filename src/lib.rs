@@ -3,6 +3,7 @@ use zeroizing_alloc::ZeroAlloc;
 #[global_allocator]
 static ALLOC: ZeroAlloc<std::alloc::System> = ZeroAlloc(std::alloc::System);
 pub mod aes;
+pub mod aes_kw;
 pub mod aes_gcm_siv;
 pub mod blake2;
 pub mod cmac;
