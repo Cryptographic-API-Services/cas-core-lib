@@ -1,10 +1,10 @@
-use cas_lib::pqc::ml_dsa::{generate_signing_and_verification_key, sign_message, verify_signature};
+use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa65};
 use crate::pqc::types::{MlDsaKeyPairResult, MlDsaSignature};
 use crate::helpers::{bytes_from_ffi, cas_error_code, export_bytes, CasVerifyResult};
 
 #[no_mangle]
 pub extern "C" fn ml_dsa_generate_signing_and_verification_key() -> MlDsaKeyPairResult {
-    let key_pair: cas_lib::pqc::cas_pqc::MlDsaKeyPair = generate_signing_and_verification_key();
+    let key_pair: cas_lib::pqc::cas_pqc::MlDsaKeyPair = CASMlDsa65::generate_signing_and_verification_key();
     let result = MlDsaKeyPairResult {
         signing_key_ptr: export_bytes(&key_pair.signing_key),
         signing_key_length: key_pair.signing_key.len(),
@@ -25,7 +25,7 @@ pub extern "C" fn ml_dsa_sign_message(
     match (|| {
         let signing_key_slice = bytes_from_ffi(signing_key, signing_key_length)?;
         let message_slice = bytes_from_ffi(message, message_length)?;
-        sign_message(message_slice, signing_key_slice)
+        CASMlDsa65::sign_message(message_slice, signing_key_slice)
     })() {
         Ok(signature) => {
             let result = MlDsaSignature {
@@ -56,7 +56,7 @@ pub extern "C" fn ml_dsa_verify_signature(
         let verification_key_slice = bytes_from_ffi(verification_key, verification_key_length)?;
         let signature_slice = bytes_from_ffi(signature, signature_length)?;
         let message_slice = bytes_from_ffi(message, message_length)?;
-        verify_signature(message_slice, signature_slice, verification_key_slice)
+        CASMlDsa65::verify_signature(message_slice, signature_slice, verification_key_slice)
     })() {
         Ok(is_valid) => CasVerifyResult { is_valid, error_code: 0 },
         Err(e) => CasVerifyResult { is_valid: false, error_code: cas_error_code(&e) },

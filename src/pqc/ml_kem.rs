@@ -1,10 +1,10 @@
-use cas_lib::pqc::ml_kem::{ml_kem_1024_decapsulate, ml_kem_1024_encapsulate, ml_kem_1024_generate};
+use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem1024};
 use crate::pqc::types::{MlKemDecapsulateResult, MlKemEncapsulateResult, MlKemKeyPairResult};
 use crate::helpers::{bytes_from_ffi, cas_error_code, export_bytes};
 
 #[no_mangle]
 pub extern "C" fn ml_kem_1024_generate_key_pair() -> MlKemKeyPairResult {
-    let key_pair: cas_lib::pqc::cas_pqc::MlKemKeyPair = ml_kem_1024_generate();
+    let key_pair: cas_lib::pqc::cas_pqc::MlKemKeyPair = CASMlKem1024::generate_key_pair();
     let result = MlKemKeyPairResult {
         secret_key_ptr: export_bytes(&key_pair.secret_key),
         secret_key_length: key_pair.secret_key.len(),
@@ -20,7 +20,7 @@ pub extern "C" fn ml_kem_1024_encapsulate_shared_secret(
     public_key: *const u8,
     public_key_length: usize,
 ) -> MlKemEncapsulateResult {
-    match bytes_from_ffi(public_key, public_key_length).and_then(ml_kem_1024_encapsulate) {
+    match bytes_from_ffi(public_key, public_key_length).and_then(CASMlKem1024::encapsulate) {
         Ok(encap) => {
             let result = MlKemEncapsulateResult {
                 ciphertext_ptr: export_bytes(&encap.ciphertext),
@@ -51,7 +51,7 @@ pub extern "C" fn ml_kem_1024_decapsulate_shared_secret(
     match (|| {
         let secret_key_slice = bytes_from_ffi(secret_key, secret_key_length)?;
         let ciphertext_slice = bytes_from_ffi(ciphertext, ciphertext_length)?;
-        ml_kem_1024_decapsulate(secret_key_slice, ciphertext_slice)
+        CASMlKem1024::decapsulate(secret_key_slice, ciphertext_slice)
     })() {
         Ok(shared_secret) => {
             let result = MlKemDecapsulateResult {
