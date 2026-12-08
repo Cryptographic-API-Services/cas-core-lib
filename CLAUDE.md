@@ -69,7 +69,7 @@ When you add a result struct, give it this rustdoc, and add a `free_<struct>` if
 
 [`src/lib.rs`](src/lib.rs) is just the module tree. Each cryptographic primitive is its own module, and larger ones split FFI functions from their `#[repr(C)]` structs:
 
-- Flat modules: `aes`, `ed25519`, `x25519`, `ascon_aead`, `helpers`
+- Flat modules: `aes`, `aes_kw`, `ed25519`, `x25519`, `ascon_aead`, `helpers`
 - `mod.rs` + `types.rs` pairs: `rsa`, `sha`, `hmac`, `cmac`, `hkdf`, `hpke`, `blake2`; `zstd/` is a lone `mod.rs`
 - Grouped, with a shared `types.rs`: `password_hashers/` (argon2, scrypt, bcrypt) and `pqc/` (post-quantum: SLH-DSA, ML-DSA, ML-KEM)
 
