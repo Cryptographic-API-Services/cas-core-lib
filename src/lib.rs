@@ -7,6 +7,7 @@ pub mod aes_gcm_siv;
 pub mod blake2;
 pub mod ed25519;
 pub mod helpers;
+pub mod hkdf;
 pub mod hmac;
 pub mod rsa;
 pub mod sha;
