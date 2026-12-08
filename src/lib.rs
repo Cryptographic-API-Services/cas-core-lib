@@ -20,6 +20,7 @@ pub mod x25519;
 pub mod ascon_aead;
 pub mod chacha20_poly1305;
 pub mod zstd;
+pub mod stream;
 pub mod xof;
 pub mod hpke;
 #[cfg(test)]
