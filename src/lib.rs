@@ -41,4 +41,5 @@ pub mod password_hashers {
     pub mod scrypt;
     pub mod bcrypt;
     pub mod pbkdf2;
+    pub mod yescrypt;
 }
