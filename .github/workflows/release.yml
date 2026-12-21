@@ -47,7 +47,7 @@ jobs:
     steps:
       - name: Open the release PR, or tag and release a merged one
         id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           # A PR opened with the default GITHUB_TOKEN doesn't trigger the PR
           # workflows. Set the RELEASE_PLEASE_TOKEN secret (GitHub App or
