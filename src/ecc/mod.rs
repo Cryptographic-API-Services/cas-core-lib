@@ -15,6 +15,11 @@
 //! deterministically (RFC 6979). `ecdsa_sign` / `ecdsa_verify` use the
 //! fixed-size IEEE P1363 `r || s` encoding (JOSE, COSE, WebCrypto);
 //! `ecdsa_sign_der` / `ecdsa_verify_der` use ASN.1 DER (X.509, TLS, OpenSSL).
+//! For secp256k1 those verifiers accept both the low-S and the high-S form of a
+//! signature, so a third party can turn one valid signature into another.
+//! `ecdsa_secp256k1_verify_low_s` / `ecdsa_secp256k1_verify_der_low_s` reject
+//! high-S, as Bitcoin (BIP-62 / BIP-146) and Ethereum require. Signing always
+//! gives low-S on secp256k1.
 //! The ECDH shared secret is not a key: derive one from it with HKDF. Don't use
 //! one key pair for both ECDSA and ECDH.
 
@@ -180,6 +185,44 @@ pub extern "C" fn ecdsa_verify_der(
     })())
 }
 
+/// Like `ecdsa_verify` for secp256k1, but a high-S signature (`s > n / 2`) is
+/// not valid, as Bitcoin (BIP-62 / BIP-146) and Ethereum require. `public_key`
+/// is a NUL-terminated SPKI PEM; the signature is IEEE P1363 (`r || s`).
+#[no_mangle]
+pub extern "C" fn ecdsa_secp256k1_verify_low_s(
+    public_key: *const c_char,
+    message: *const c_uchar,
+    message_length: usize,
+    signature: *const c_uchar,
+    signature_length: usize,
+) -> CasVerifyResult {
+    verify_result((|| {
+        let public_key = string_from_c_str(public_key)?;
+        let message = bytes_from_ffi(message, message_length)?;
+        let signature = bytes_from_ffi(signature, signature_length)?;
+        CASEcdsaSecp256k1::verify_low_s(public_key, message, signature)
+    })())
+}
+
+/// Like `ecdsa_verify_der` for secp256k1, but a high-S signature (`s > n / 2`)
+/// is not valid, as Bitcoin (BIP-62 / BIP-146) and Ethereum require.
+/// `public_key` is a NUL-terminated SPKI PEM; the signature is strict DER.
+#[no_mangle]
+pub extern "C" fn ecdsa_secp256k1_verify_der_low_s(
+    public_key: *const c_char,
+    message: *const c_uchar,
+    message_length: usize,
+    signature: *const c_uchar,
+    signature_length: usize,
+) -> CasVerifyResult {
+    verify_result((|| {
+        let public_key = string_from_c_str(public_key)?;
+        let message = bytes_from_ffi(message, message_length)?;
+        let signature = bytes_from_ffi(signature, signature_length)?;
+        CASEcdsaSecp256k1::verify_der_low_s(public_key, message, signature)
+    })())
+}
+
 /// ECDH key pair for `curve` (an `EC_CURVE_*` constant). Free it with
 /// `free_ec_key_pair_result`.
 #[no_mangle]
@@ -274,6 +317,68 @@ mod tests {
             // Each verifier takes only its own encoding.
             assert_ne!(Ok(true), verify(false, curve, &public_key, message, &der), "{name}");
             assert_ne!(Ok(true), verify(true, curve, &public_key, message, &p1363), "{name}");
+        }
+    }
+
+    fn verify_low_s(der: bool, public_key: &CStr, message: &[u8], signature: &[u8]) -> Result<bool, i32> {
+        let verify = if der { ecdsa_secp256k1_verify_der_low_s } else { ecdsa_secp256k1_verify_low_s };
+        let result = verify(public_key.as_ptr(), message.as_ptr(), message.len(), signature.as_ptr(), signature.len());
+        if result.error_code == 0 { Ok(result.is_valid) } else { Err(result.error_code) }
+    }
+
+    /// The other valid form of a secp256k1 P1363 signature: `r || (n - s)`.
+    fn flip_s(signature: &[u8]) -> Vec<u8> {
+        const ORDER: [u8; 32] = [
+            0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfe, 0xba, 0xae, 0xdc, 0xe6, 0xaf, 0x48, 0xa0, 0x3b,
+            0xbf, 0xd2, 0x5e, 0x8c, 0xd0, 0x36, 0x41, 0x41,
+        ];
+        let mut flipped = signature.to_vec();
+        let mut borrow = 0;
+        for i in (0..32).rev() {
+            let difference = i32::from(ORDER[i]) - i32::from(signature[32 + i]) - borrow;
+            borrow = i32::from(difference < 0);
+            flipped[32 + i] = difference.rem_euclid(256) as u8;
+        }
+        flipped
+    }
+
+    /// A P1363 signature as strict DER.
+    fn to_der(signature: &[u8]) -> Vec<u8> {
+        let mut body = Vec::new();
+        for integer in signature.chunks(32) {
+            let start = integer.iter().position(|b| *b != 0).unwrap();
+            let pad = integer[start] >= 0x80;
+            body.extend([0x02, (32 - start + usize::from(pad)) as u8]);
+            if pad {
+                body.push(0);
+            }
+            body.extend(&integer[start..]);
+        }
+        let mut der = vec![0x30, body.len() as u8];
+        der.extend(body);
+        der
+    }
+
+    #[test]
+    fn ecdsa_secp256k1_verify_low_s_rejects_high_s_test() {
+        let message = b"low-S only";
+        let (private_key, public_key) = key_pair(ecdsa_generate_key_pair, EC_CURVE_SECP256K1);
+        let low = sign(false, EC_CURVE_SECP256K1, &private_key, message).unwrap();
+        let low_der = sign(true, EC_CURVE_SECP256K1, &private_key, message).unwrap();
+        assert_eq!(low_der, to_der(&low));
+        let high = flip_s(&low);
+        for (der, low, high) in [(false, low.clone(), high.clone()), (true, low_der, to_der(&high))] {
+            assert_eq!(Ok(true), verify_low_s(der, &public_key, message, &low));
+            assert_eq!(Ok(false), verify_low_s(der, &public_key, b"another message", &low));
+            // The lenient verifier takes the high-S form, the strict one doesn't.
+            assert_eq!(Ok(true), verify(der, EC_CURVE_SECP256K1, &public_key, message, &high));
+            assert_eq!(Ok(false), verify_low_s(der, &public_key, message, &high));
+
+            let (_, p256_public) = key_pair(ecdsa_generate_key_pair, EC_CURVE_P256);
+            assert_eq!(Err(cas_error_code(&CasError::InvalidPemKey)), verify_low_s(der, &p256_public, message, &low));
+            let verify = if der { ecdsa_secp256k1_verify_der_low_s } else { ecdsa_secp256k1_verify_low_s };
+            let result = verify(std::ptr::null(), message.as_ptr(), message.len(), low.as_ptr(), low.len());
+            assert_eq!(cas_error_code(&CasError::InvalidInput), result.error_code);
         }
     }
 
